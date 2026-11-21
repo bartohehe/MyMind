@@ -1,15 +1,11 @@
 import type { ComponentType } from 'react';
 
 import {
-  ActivityIcon,
-  CalendarIcon,
   DashboardIcon,
   DiaryIcon,
-  MedsIcon,
   NotesIcon,
   ProfileIcon,
   ProjectsIcon,
-  TodoIcon,
 } from '@/components/icons';
 import type { Dict } from '@/i18n/dictionaries';
 
@@ -34,12 +30,8 @@ export const TABS: readonly Tab[] = [
   { key: 'dashboard', href: '/', Icon: DashboardIcon, implemented: true },
   { key: 'profile', href: '/profil', Icon: ProfileIcon, implemented: true },
   { key: 'diary', href: '/dziennik', Icon: DiaryIcon, implemented: true },
-  { key: 'activity', href: '/aktywnosc', Icon: ActivityIcon, implemented: true },
-  { key: 'meds', href: '/leki', Icon: MedsIcon, implemented: true },
   { key: 'notes', href: '/notatki', Icon: NotesIcon, implemented: true },
   { key: 'projects', href: '/projekty', Icon: ProjectsIcon, implemented: true },
-  { key: 'calendar', href: '/kalendarz', Icon: CalendarIcon, implemented: true },
-  { key: 'todo', href: '/zadania', Icon: TodoIcon, implemented: true },
 ] as const;
 
 export const APP_NAME = 'MyMind';

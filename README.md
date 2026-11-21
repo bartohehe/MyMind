@@ -24,12 +24,9 @@ v1 zakłada, że dostęp do sieci domowej to wystarczająca granica.
 | Pulpit    | `/`          | — (czyta z innych)              | Powitanie, leki na dziś z odhaczaniem, ostatni wpis z pamiętnika, skrót profilu |
 | Profil    | `/profil`    | `profile`                       | Imię, data urodzenia (wiek liczony w locie), waga, wzrost, grupa krwi, alergie, choroby przewlekłe, ubezpieczenie, PESEL (maskowany, „Pokaż"). Jeden wiersz `id = 1`, upsert |
 | Pamiętnik | `/dziennik`  | `journal_entries`               | Wpisy z datą i nastrojem 1–5, wiele na dzień, malejąco po dacie, pełny CRUD |
-| Aktywność | `/aktywnosc` | `activity_days`, `workouts`     | Kroki, sen, kalorie na dzień (upsert po dacie), słupki kroków Pn–Nd, lista aktywności (spacer, bieg, siłownia…) |
 | Leki      | `/leki`      | `medications`, `medication_logs` | Leki z porami (rano / południe / wieczór), checkbox na każdą porę, „Zakończ branie", historia tygodnia |
 | Notatki   | `/notatki`   | `notes`                         | Tytuł (opcjonalny) + treść, przypinanie, siatka kart, pełny CRUD |
 | Projekty  | `/projekty`  | `projects`, `project_tasks`     | Status, opis, termin, linki, lista zadań z postępem, pełny CRUD |
-| Kalendarz | `/kalendarz` | `events`                        | Siatka miesiąca z kropkami kategorii, wydarzenia wybranego dnia, „Nadchodzące" |
-| Zadania   | `/zadania`   | `todos`                         | To-do z priorytetem (klik zmienia), terminem, filtrami Wszystkie / Aktywne / Zrobione |
 
 ### Leki: reset o północy bez crona
 
@@ -39,13 +36,20 @@ z `taken = true`". Kliknięcie robi jeden atomowy upsert tego wiersza
 odznaczone — nic nie trzeba resetować, a historia zostaje w bazie i zasila siatkę tygodnia
 (pełne kółko = wszystkie pory, obwódka = część, szare = nic).
 
-### Aktywność: wpisy ręczne
+### Nieużywane tabele (dane zostają)
 
-W designie dane szły z Google Health. v1 nie ma zewnętrznych integracji, więc kroki, sen
-i kalorie wpisuje się ręcznie (formularz „Statystyki dnia"). Cele dzienne (10 000 kroków,
-8 h snu, 2 500 kcal) są stałymi w [`src/app/aktywnosc/queries.ts`](src/app/aktywnosc/queries.ts).
-Integracja z zegarkiem to naturalny kandydat na v2 — wystarczy, że będzie upsertować
-wiersze do `activity_days` i `workouts`.
+Redesign usunął z interfejsu zakładki **Aktywność**, **Kalendarz** i **Zadania** (to-do).
+Ich tabele i dane **zostały w bazie nietknięte** — żadna migracja ich nie usuwa:
+
+| Była zakładka | Tabele |
+| ------------- | ------ |
+| Aktywność | `activity_days`, `workouts` |
+| Kalendarz | `events` |
+| Zadania   | `todos` |
+
+Aplikacja ich nie czyta ani nie zapisuje, ale trafiają do eksportu JSON (Profil → Dane),
+więc w każdej chwili można je wyeksportować. Usunięcie tych tabel to świadoma decyzja na
+później — wymaga osobnej migracji i kopii zapasowej przed nią.
 
 ## Uruchomienie w trybie deweloperskim
 
