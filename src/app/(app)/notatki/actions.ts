@@ -1,92 +1,78 @@
 'use server';
 
-import { requireUser } from '@/lib/auth/server';
-
 import { revalidatePath } from 'next/cache';
-import { eq, not, sql } from 'drizzle-orm';
+import { redirect } from 'next/navigation';
+import { eq, not } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db';
 import { notes } from '@/db/schema';
-import { getI18n } from '@/i18n/server';
-import {
-  fail,
-  formValues,
-  idField,
-  ok,
-  optionalText,
-  parseForm,
-  requiredText,
-  type ActionState,
-} from '@/lib/actions';
+import { requireUser } from '@/lib/auth/server';
+import { parseTags } from '@/lib/tags';
 
-const PATH = '/notatki';
+export type NoteState = { status: 'idle' | 'ok' | 'error'; message: string; at: number };
 
 const noteSchema = z.object({
-  title: optionalText(200),
-  content: requiredText(20_000),
+  title: z.string().trim().max(200, 'Tytuł może mieć najwyżej 200 znaków.'),
+  content: z.string().max(100_000, 'Notatka jest za długa (maks. 100 000 znaków).'),
+  tags: z.string().max(1000),
 });
 
-export async function createNote(
-  _prevState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  await requireUser();
-  const { t } = await getI18n();
-  const parsed = parseForm(noteSchema, formData, t);
-  if (!parsed.success) return parsed.state;
+function revalidate() {
+  revalidatePath('/notatki');
+  revalidatePath('/');
+}
 
+/** Zapis notatki: bez id — nowa (i przejście do niej), z id — edycja. */
+export async function saveNote(_prev: NoteState, formData: FormData): Promise<NoteState> {
+  await requireUser();
+  const at = Date.now();
+  const parsed = noteSchema.safeParse({
+    title: formData.get('title') ?? '',
+    content: formData.get('content') ?? '',
+    tags: formData.get('tags') ?? '',
+  });
+  if (!parsed.success) return { status: 'error', message: parsed.error.issues[0]!.message, at };
+
+  const { title, content } = parsed.data;
+  if (!title && !content.trim()) {
+    return { status: 'error', message: 'Pusta notatka — wpisz tytuł albo treść.', at };
+  }
+  const values = { title, content, tags: parseTags(parsed.data.tags) };
+  const id = Number(formData.get('id'));
+
+  let createdId: number | undefined;
   try {
-    await db.insert(notes).values(parsed.data);
+    if (Number.isInteger(id) && id > 0) {
+      await db.update(notes).set(values).where(eq(notes.id, id));
+    } else {
+      const [row] = await db.insert(notes).values(values).returning({ id: notes.id });
+      createdId = row!.id;
+    }
   } catch (error) {
-    console.error('createNote', error);
-    return fail(t.errors.saveFailed, undefined, formValues(formData));
+    console.error('saveNote', error);
+    return { status: 'error', message: 'Nie udało się zapisać notatki.', at };
   }
 
-  revalidatePath(PATH);
-  return ok(t.notes.addedMsg);
+  revalidate();
+  if (createdId) redirect(`/notatki?id=${createdId}`);
+  return { status: 'ok', message: 'Zapisano', at };
 }
 
-export async function updateNote(
-  _prevState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
+export async function togglePin(id: number): Promise<void> {
   await requireUser();
-  const { t } = await getI18n();
-  const parsed = parseForm(noteSchema.extend({ id: idField }), formData, t);
-  if (!parsed.success) return parsed.state;
-
-  const { id, ...values } = parsed.data;
-
-  try {
-    await db.update(notes).set(values).where(eq(notes.id, id));
-  } catch (error) {
-    console.error('updateNote', error);
-    return fail(t.errors.saveFailed, undefined, formValues(formData));
-  }
-
-  revalidatePath(PATH);
-  return ok(t.saved);
+  if (!Number.isInteger(id) || id <= 0) return;
+  // updatedAt zostaje — przypięcie to nie edycja treści.
+  const [row] = await db.select({ updatedAt: notes.updatedAt }).from(notes).where(eq(notes.id, id));
+  if (!row) return;
+  await db.update(notes).set({ pinned: not(notes.pinned), updatedAt: row.updatedAt }).where(eq(notes.id, id));
+  revalidate();
 }
 
-export async function togglePin(formData: FormData): Promise<void> {
+export async function deleteNote(id: number): Promise<void> {
   await requireUser();
-  const id = idField.safeParse(formData.get('id'));
-  if (!id.success) return;
-
-  // Przypięcie nie jest edycją treści — jawnie zostawiamy updated_at bez zmian,
-  // inaczej $onUpdateFn ze schematu podbiłby znacznik.
-  await db.update(notes)
-    .set({ pinned: not(notes.pinned), updatedAt: sql`${notes.updatedAt}` })
-    .where(eq(notes.id, id.data));
-  revalidatePath(PATH);
-}
-
-export async function deleteNote(formData: FormData): Promise<void> {
-  await requireUser();
-  const id = idField.safeParse(formData.get('id'));
-  if (!id.success) return;
-
-  await db.delete(notes).where(eq(notes.id, id.data));
-  revalidatePath(PATH);
+  if (!Number.isInteger(id) || id <= 0) return;
+  await db.delete(notes).where(eq(notes.id, id));
+  revalidate();
+  redirect('/notatki');
 }
