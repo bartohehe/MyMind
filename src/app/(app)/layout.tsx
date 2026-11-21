@@ -2,7 +2,7 @@ import { Sidebar } from '@/components/sidebar';
 import { ToastProvider } from '@/components/toast';
 import { requestMeta, requireUser } from '@/lib/auth/server';
 
-import { getProfile } from './profil/queries';
+import { getProfile } from '@/lib/data/profile';
 
 /** Chroniona część aplikacji: bez ważnej sesji w bazie — przekierowanie na /login. */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
