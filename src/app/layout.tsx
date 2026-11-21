@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Hanken_Grotesk, Newsreader, Spectral } from 'next/font/google';
 
 import { APP_NAME } from '@/config/tabs';
-import { themeInitScript } from '@/components/theme-toggle';
 import { I18nProvider } from '@/i18n/client';
 import { getI18n } from '@/i18n/server';
 
@@ -59,17 +58,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { locale } = await getI18n();
 
   return (
-    // Skrypt inicjalizujący podmienia data-theme przed hydratacją — to zamierzona
-    // różnica względem HTML-a z serwera, więc uciszamy ostrzeżenie Reacta.
     <html
       lang={locale}
-      data-theme="light"
       className={`${sans.variable} ${serif.variable} ${bricolage.variable} ${newsreader.variable}`}
-      suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
       <body>
         <I18nProvider locale={locale}>
           {children}
