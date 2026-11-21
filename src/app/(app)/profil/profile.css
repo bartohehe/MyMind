@@ -1,0 +1,284 @@
+/* Profil (design/redesign/Profil.dc.html) */
+.profile-sheet {
+  padding: 6px clamp(20px, 4vw, 40px) 10px;
+}
+.ps {
+  padding: 30px 0;
+  border-bottom: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  scroll-margin-top: 24px;
+}
+.ps:last-child {
+  border-bottom: 0;
+}
+.ps-head {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ps-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ps-title h2 {
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.ps-tile {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+.ps-help {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.ps-body {
+  flex: 3 1 420px;
+  min-width: 0;
+  margin: 0;
+}
+.ps-body dl {
+  margin: 0;
+}
+.ps-h3 {
+  margin: 28px 0 6px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.ps-code {
+  font-size: 13px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--ground);
+}
+.ps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* Wiersz definicji: etykieta, wartość, akcja. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.row > dt {
+  flex: 1 1 160px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.row > dd {
+  flex: 2 1 220px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.row > dd.row-action {
+  flex: none;
+}
+.row-edit {
+  align-items: flex-start;
+}
+.row-edit > dt {
+  padding-top: 11px;
+}
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.inline-form .input {
+  flex: 1 1 200px;
+}
+.inline-form .field-help,
+.inline-form .field-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+.inline-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* ----------------------------------- Leki --------------------------------- */
+.meds {
+  margin-top: 28px;
+  scroll-margin-top: 24px;
+}
+.meds-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.meds-head .ps-h3 {
+  margin: 0;
+}
+.meds-empty {
+  margin: 8px 0;
+}
+.med-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.med-row.is-inactive .med-name {
+  color: var(--muted);
+}
+.med-name {
+  flex: 1 1 160px;
+  font-weight: 600;
+  font-size: 16px;
+}
+.med-badge {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ground);
+  color: var(--muted);
+}
+.med-dose {
+  flex: 1 1 120px;
+  font-size: 15px;
+}
+.med-when {
+  flex: 1 1 100px;
+  font-size: 15px;
+}
+.med-edit-btn {
+  text-decoration: none;
+}
+.med-edit {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.med-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  margin: 8px 0;
+  border-radius: 14px;
+  background: var(--ground);
+}
+.med-form .alert-danger {
+  margin: 0;
+}
+.med-form-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.med-form-grid > div {
+  flex: 1 1 180px;
+}
+.med-slots {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.med-slots legend {
+  width: 100%;
+  padding: 0;
+}
+.med-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.med-form-spacer {
+  flex: 1;
+}
+.med-delete {
+  color: var(--danger);
+}
+.meds-remind {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 18px;
+  cursor: pointer;
+  max-width: 56ch;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.meds-remind input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--cobalt);
+}
+.meds-remind strong {
+  font-weight: 600;
+}
+
+/* ------------------------------ Hasło i sesje ----------------------------- */
+.pw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+  padding: 16px;
+  margin: 8px 0 0;
+  border-radius: 14px;
+  background: var(--ground);
+}
+.pw-form .field-help {
+  margin: 0;
+}
+.sessions .row {
+  gap: 6px 16px;
+}
+.session-main {
+  flex: 2 1 220px;
+}
+.session-device {
+  display: block;
+  font-weight: 600;
+  font-size: 16px;
+}
+.session-meta {
+  font-size: 14px;
+}
+.session-current {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--marker);
+  color: var(--ink);
+}
+.sessions-all {
+  margin-top: 16px;
+}

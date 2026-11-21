@@ -42,6 +42,12 @@ export function formatDayShort(day: string, now = new Date()): string {
   return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${year}`;
 }
 
+/** „12 kwietnia 1995" — zawsze z rokiem. */
+export function formatDateFull(day: string): string {
+  const d = parseDate(day);
+  return d ? `${d.getDate()} ${MONTHS_GEN[d.getMonth()]} ${d.getFullYear()}` : day;
+}
+
 /** „Listopad 2026". */
 export function formatMonth(year: number, monthIndex: number): string {
   return `${MONTHS_NOM[monthIndex]} ${year}`;
