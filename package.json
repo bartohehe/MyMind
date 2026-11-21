@@ -10,7 +10,10 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:studio": "drizzle-kit studio",
-    "db:inspect": "node scripts/inspect-db.mjs"
+    "db:inspect": "node scripts/db-counts.mjs",
+    "db:counts": "node scripts/db-counts.mjs",
+    "db:backup": "node scripts/db-backup.mjs",
+    "db:restore-test": "node scripts/db-restore-test.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.6",
