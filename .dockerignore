@@ -12,3 +12,9 @@ docker-compose.yml
 .env
 .env.*
 !.env.example
+
+# Kopie bazy (prawdziwe dane) i makiety nie mają czego szukać w obrazie
+data/backups
+*.dump
+design
+tests

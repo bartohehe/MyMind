@@ -16,7 +16,8 @@
     "db:restore-test": "node scripts/db-restore-test.mjs",
     "reset-password": "node scripts/reset-password.mjs",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:verify-migration": "node scripts/db-verify-migration.mjs"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

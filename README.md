@@ -1,40 +1,58 @@
 # MyMind
 
-Osobisty, jednoużytkownikowy „second brain" — magazyn informacji o mnie. Chodzi lokalnie
-na Raspberry Pi 5 w sieci domowej. **Bez autoryzacji i bez zewnętrznych integracji** —
-v1 zakłada, że dostęp do sieci domowej to wystarczająca granica.
+Osobisty, jednoużytkownikowy „second brain": notatki, dziennik, projekty z zadaniami
+i podstawowe dane o zdrowiu. Chodzi na Raspberry Pi 5 w sieci domowej, za logowaniem
+na jedno konto. Bez zewnętrznych integracji.
+
+> Wdrażasz nową wersję na serwer? Zacznij od [WDROZENIE.md](WDROZENIE.md) — kopia bazy
+> **przed** podmianą obrazu, zmienne logowania, plan B.
 
 ## Stack
 
-| Warstwa    | Wybór                                                      |
-| ---------- | ---------------------------------------------------------- |
-| Framework  | Next.js 15 (App Router), TypeScript strict                  |
-| Mutacje    | Server Actions (bez osobnej warstwy API)                    |
-| Baza       | PostgreSQL 17 przez Drizzle ORM + `pg` (node-postgres)       |
-| Migracje   | drizzle-kit, aplikowane automatycznie przy starcie serwera   |
-| Dane       | nazwany wolumen Dockera `mymind-pgdata`                      |
-| Walidacja  | zod                                                        |
-| Języki     | polski i angielski (przełącznik PL/EN w topbarze)           |
-| Deployment | Docker multi-stage, ARM64, `output: 'standalone'`           |
+| Warstwa    | Wybór                                                          |
+| ---------- | -------------------------------------------------------------- |
+| Framework  | Next.js 15 (App Router), TypeScript strict                      |
+| Mutacje    | Server Actions (bez osobnej warstwy API)                        |
+| Baza       | PostgreSQL 17 przez Drizzle ORM + `pg` (node-postgres)           |
+| Migracje   | drizzle-kit, aplikowane automatycznie przy starcie serwera       |
+| Logowanie  | jedno konto, hasło argon2id (`@node-rs/argon2`), sesje w bazie   |
+| Dane       | nazwany wolumen Dockera `mymind-pgdata`                          |
+| Interfejs  | tylko po polsku, fonty Bricolage Grotesque + Newsreader          |
+| Testy      | Vitest na osobnej bazie `*_test`, ESLint (`next/core-web-vitals`) |
+| Deployment | Docker multi-stage, ARM64, `output: 'standalone'`               |
 
-## Zakładki
+## Ekrany
 
-| Zakładka  | Route        | Tabele                          | Co robi |
-| --------- | ------------ | ------------------------------- | ------- |
-| Pulpit    | `/`          | — (czyta z innych)              | Powitanie, leki na dziś z odhaczaniem, ostatni wpis z pamiętnika, skrót profilu |
-| Profil    | `/profil`    | `profile`                       | Imię, data urodzenia (wiek liczony w locie), waga, wzrost, grupa krwi, alergie, choroby przewlekłe, ubezpieczenie, PESEL (maskowany, „Pokaż"). Jeden wiersz `id = 1`, upsert |
-| Pamiętnik | `/dziennik`  | `journal_entries`               | Wpisy z datą i nastrojem 1–5, wiele na dzień, malejąco po dacie, pełny CRUD |
-| Leki      | `/leki`      | `medications`, `medication_logs` | Leki z porami (rano / południe / wieczór), checkbox na każdą porę, „Zakończ branie", historia tygodnia |
-| Notatki   | `/notatki`   | `notes`                         | Tytuł (opcjonalny) + treść, przypinanie, siatka kart, pełny CRUD |
-| Projekty  | `/projekty`  | `projects`, `project_tasks`     | Status, opis, termin, linki, lista zadań z postępem, pełny CRUD |
+| Ekran      | Route        | Tabele                                   | Co robi |
+| ---------- | ------------ | ---------------------------------------- | ------- |
+| Logowanie  | `/login`     | `users`, `sessions`, `login_attempts`    | Login + hasło, „Zapamiętaj to urządzenie przez 30 dni", blokada po 5 nieudanych próbach |
+| Dziś       | `/`          | czyta z pozostałych                      | Data, szybki zapis „Co masz w głowie?" (notatka / wpis do dziennika / pomysł na projekt), ostatnio zapisane, projekty w toku z następnym krokiem, tydzień dziennika, „Leki na dziś" |
+| Notatki    | `/notatki`   | `notes`                                  | Lista z wyszukiwaniem, filtrem po tagach (`notes.tags`) i przypiętymi na górze + edytor |
+| Dziennik   | `/dziennik`  | `journal_entries`                        | Kalendarz miesiąca, wpis na dziś, wcześniejsze wpisy z pieczątką daty, opcjonalny nastrój |
+| Projekty   | `/projekty`  | `projects`, `project_tasks`              | Grupy w toku / pomysły / zrobione, status, zadania (dodawanie, odhaczanie, usuwanie) |
+| Profil     | `/profil`    | `profile`, `medications`, `medication_logs`, `sessions` | Ty, Zdrowie (z lekami i suplementami), Logowanie i bezpieczeństwo, Dane (eksport JSON) |
+| Szukaj     | `/szukaj`    | `notes`, `journal_entries`, `projects`   | Wyniki z pola wyszukiwania na stronie Dziś |
+
+Stary adres `/leki` przekierowuje do `/profil#leki`.
+
+### Zadania w projektach i „następny krok"
+
+Zadania leżą w `project_tasks` (`position`, `done`, `done_at`). Kolejność to
+`(position, id)` — zadania sprzed redesignu mają `position = 0`, więc zachowują swoją
+kolejność, a nowe trafiają na koniec. **„Następny krok" nie jest nigdzie zapisany**: to
+pierwsze zadanie z `done = false` w tej kolejności ([`src/lib/projects.ts`](src/lib/projects.ts)).
+
+Kolor kafelka projektu to `projects.color` albo — gdy pusty — kolor wybrany
+deterministycznie z nazwy z palety `#FFC25C #FF8F84 #7CC4FF #C8D0FF #FFC9B5 #D9C6FF #FFE36E #BDEFD3`.
+Inicjały liczone są z nazwy (2 litery).
 
 ### Leki: reset o północy bez crona
 
 Stan checkboxa to „czy w `medication_logs` jest wiersz `(lek, dzisiejsza data, pora)`
-z `taken = true`". Kliknięcie robi jeden atomowy upsert tego wiersza
-(`ON CONFLICT … DO UPDATE SET taken = NOT taken`), więc szybki podwójny klik nie rozjedzie stanu. Nowy dzień = brak wiersza =
-odznaczone — nic nie trzeba resetować, a historia zostaje w bazie i zasila siatkę tygodnia
-(pełne kółko = wszystkie pory, obwódka = część, szare = nic).
+z `taken = true`". Kliknięcie robi jeden atomowy upsert
+(`ON CONFLICT … DO UPDATE SET taken = NOT taken`). Nowy dzień = brak wiersza = odznaczone.
+Listę „Leki na dziś" na stronie Dziś włącza i wyłącza `profile.show_meds_on_today`
+(Profil → Zdrowie → „Przypominaj na stronie Dziś").
 
 ### Nieużywane tabele (dane zostają)
 
@@ -47,14 +65,44 @@ Ich tabele i dane **zostały w bazie nietknięte** — żadna migracja ich nie u
 | Kalendarz | `events` |
 | Zadania   | `todos` |
 
-Aplikacja ich nie czyta ani nie zapisuje, ale trafiają do eksportu JSON (Profil → Dane),
-więc w każdej chwili można je wyeksportować. Usunięcie tych tabel to świadoma decyzja na
-później — wymaga osobnej migracji i kopii zapasowej przed nią.
+Aplikacja ich nie czyta ani nie zapisuje, ale trafiają do eksportu JSON (Profil → Dane →
+„Pobierz eksport (JSON)"), więc w każdej chwili można je wyeksportować. Usunięcie tych
+tabel to świadoma decyzja na później — osobna migracja i kopia zapasowa przed nią.
+
+## Logowanie
+
+MyMind ma **jedno konto**.
+
+- **Pierwsze konto** zakłada się samo przy starcie serwera, jeśli tabela `users` jest
+  pusta — z `MYMIND_USERNAME` i `MYMIND_PASSWORD`. Gdy konto już istnieje, te zmienne są
+  ignorowane (hasło zmieniasz w Profilu albo skryptem niżej).
+- **Hasła:** argon2id (19 MiB, 2 przebiegi). W bazie tylko hash.
+- **Sesje:** w ciasteczku `mymind_session` jest losowy token (32 bajty), w bazie tylko
+  jego SHA-256. Ciasteczko jest `httpOnly`, `sameSite=lax`, a `secure` — gdy żądanie
+  przyszło po HTTPS (nagłówek `X-Forwarded-Proto` z reverse proxy; wymuszenie:
+  `MYMIND_SECURE_COOKIES=true|false`).
+  - „Zapamiętaj to urządzenie" — sesja ważna 30 dni,
+  - bez tego — ciasteczko sesji przeglądarki, a w bazie wygasa po 24 h bezczynności.
+- **Blokada:** 5 nieudanych prób w ciągu 15 minut → logowanie zablokowane na 15 minut
+  (globalnie — to jedno konto). Liczone z tabeli `login_attempts`.
+- **Ochrona tras:** [`src/middleware.ts`](src/middleware.ts) sprawdza tylko, czy ciasteczko
+  jest (middleware działa w edge, gdzie nie ma sterownika Postgresa) i bez niego
+  przekierowuje na `/login`. Pełna walidacja sesji w bazie dzieje się w `requireUser()`
+  ([`src/lib/auth/server.ts`](src/lib/auth/server.ts)) — w layoucie chronionej części, na
+  każdej stronie, w eksporcie i na początku **każdej** server action.
+- **Klucze dostępu (passkey)** — na razie nie ma.
+
+### Nie pamiętam hasła / zablokowałem się
+
+```bash
+docker exec -it mymind npm run reset-password
+```
+
+Skrypt pyta o login (Enter = obecny) i dwa razy o nowe hasło, potem **wylogowuje
+wszystkie urządzenia** i zeruje blokadę. Działa też bez terminala (kolejne linie ze stdin)
+i przez `kubectl exec -it … -- npm run reset-password`. Jeśli kont nie ma — zakłada nowe.
 
 ## Uruchomienie w trybie deweloperskim
-
-Aplikacja chodzi na hoście, a Postgres w Dockerze (ten sam z `docker-compose.yml`,
-wystawiony tylko na `127.0.0.1:5432`):
 
 ```bash
 npm install
@@ -68,65 +116,54 @@ docker compose up -d db
 npm run dev
 ```
 
-Aplikacja stoi na http://localhost:3000. Przy starcie serwer sam stosuje migracje —
-nie trzeba nic odpalać ręcznie. Bez pliku `.env` aplikacja łączy się z
-`postgres://mymind:mymind@localhost:5432/mymind`; własne hasło ustawiasz w `.env`
-(wzór w [`.env.example`](.env.example)) — czytają go i Next, i docker compose, i skrypty `db:*`.
+Aplikacja stoi na http://localhost:3000. Przy starcie serwer sam stosuje migracje
+i zakłada konto z `.env`. **Lokalnie pracuj na kopii bazy**, nie na prawdziwej — ustaw w
+`.env` np. `DATABASE_URL=postgres://mymind:mymind@localhost:5432/mymind_test`
+(kopię zrobisz skryptami niżej). Wzór: [`.env.example`](.env.example).
 
-| Skrypt                | Co robi                                                      |
-| --------------------- | ------------------------------------------------------------ |
-| `npm run dev`         | Serwer deweloperski                                           |
-| `npm run build`       | Build produkcyjny (sprawdza też typy)                         |
-| `npm run typecheck`   | Sam `tsc --noEmit`                                            |
-| `npm run db:generate` | Generuje plik migracji z `src/db/schema.ts`                   |
-| `npm run db:migrate`  | Ręcznie aplikuje migracje (zwykle zbędne — patrz niżej)       |
-| `npm run db:inspect`  | Liczba migracji i wierszy w każdej tabeli                     |
-| `npm run db:studio`   | Drizzle Studio — przeglądarka bazy                            |
+| Skrypt                         | Co robi |
+| ------------------------------ | ------- |
+| `npm run dev`                  | Serwer deweloperski |
+| `npm run build`                | Build produkcyjny (sprawdza też typy i lint) |
+| `npm run typecheck`            | `tsc --noEmit` |
+| `npm run lint`                 | ESLint |
+| `npm test`                     | Vitest — zakłada od zera bazę `mymind_vitest_test` i na niej testuje logowanie i zadania |
+| `npm run db:backup`            | Spójna kopia bazy (`pg_dump -Fc` w kontenerze `mymind-db`) do `data/backups/mymind-RRRRMMDD-GGMM.dump` + sprawdzenie, czy się czyta |
+| `npm run db:counts`            | Liczba wierszy w każdej tabeli; `-- --save plik.json` zapisuje, `-- --compare plik.json` porównuje |
+| `npm run db:restore-test -- plik.dump [baza_test]` | Odtwarza kopię do bazy testowej (tylko nazwy kończące się na `_test`) |
+| `npm run db:verify-migration -- plik.dump` | Próba generalna: kopia → liczby „przed" → migracje → porównanie |
+| `npm run db:generate`          | Generuje plik migracji z `src/db/schema.ts` |
+| `npm run db:migrate`           | Ręcznie aplikuje migracje (zwykle zbędne — robi to start serwera) |
+| `npm run db:studio`            | Drizzle Studio |
+| `npm run reset-password`       | Nowe hasło + wylogowanie wszystkich urządzeń |
+
+`data/backups/` i pliki `*.dump` są w `.gitignore` i `.dockerignore` — prawdziwe dane
+nie trafiają ani do repo, ani do obrazu.
 
 ## Docker na Raspberry Pi
-
-Na Pi (ARM64) budujesz natywnie — `node:22-bookworm-slim` to obraz multi-arch,
-więc ten sam `Dockerfile` działa i na Pi, i na amd64:
 
 ```bash
 docker compose up -d --build
 ```
 
-Wstają dwa kontenery: `mymind` (port 3000) i `mymind-db` (Postgres 17, oficjalny
-obraz multi-arch). Aplikacja czeka, aż baza przejdzie healthcheck, a przy starcie
-sama stosuje migracje. Oba restartują się z `unless-stopped`.
+Wstają dwa kontenery: `mymind` (port 3000) i `mymind-db` (Postgres 17). Aplikacja czeka
+na healthcheck bazy, przy starcie stosuje migracje i — jeśli trzeba — zakłada konto.
 
-Dane leżą w nazwanym wolumenie `mymind-pgdata`, więc **przetrwają przebudowę obrazów
-i `docker compose down`**. Znikają dopiero przy `docker compose down -v` — tej flagi
-nie używaj na Pi, chyba że naprawdę chcesz zacząć od zera.
+Dane leżą w wolumenie `mymind-pgdata` i **przetrwają przebudowę obrazów i
+`docker compose down`**. Znikają dopiero przy `docker compose down -v` — tej flagi nie
+używaj na Pi.
 
-Postgres nie jest wystawiony na sieć domową — port 5432 słucha tylko na `127.0.0.1`
-hosta. Przed pierwszym startem na Pi skopiuj `.env.example` do `.env` i ustaw własne
-hasło: Postgres czyta je tylko przy inicjalizacji pustego wolumenu.
+Przed pierwszym startem skopiuj `.env.example` do `.env` i ustaw własne hasło do bazy
+oraz `MYMIND_USERNAME` / `MYMIND_PASSWORD`. Uwaga: docker compose interpretuje `$` w `.env`
+— znak dolara w haśle zapisz jako `$$` (albo go unikaj).
 
-Build potrzebuje internetu (npm i fonty z Google Fonts, które `next/font` wkleja do obrazu)
-— działająca aplikacja już nie. Zależności są czystym JS-em, więc obraz nie potrzebuje
-kompilatora i buduje się na Pi szybko.
-
-```bash
-docker compose logs -f
-```
-
-```bash
-docker compose down
-```
-
-Budowanie na mocniejszej maszynie i przeniesienie obrazu na Pi:
-
-```bash
-docker buildx build --platform linux/arm64 -t mymind:latest --load .
-```
+Obraz nie potrzebuje kompilatora: `pg` to czysty JS, a `@node-rs/argon2` ma gotowe binarki
+dla linux-arm64 i linux-x64. Build potrzebuje internetu (npm, fonty), działająca aplikacja nie.
 
 ### Strefa czasowa
 
-`docker-compose.yml` ustawia `TZ=Europe/Warsaw`. To nie jest kosmetyka: „dzisiaj"
-w Lekach, Pulpicie, Aktywności i Kalendarzu liczy się w lokalnej strefie serwera,
-więc od `TZ` zależy, o której godzinie przeskakuje nowy dzień.
+`docker-compose.yml` ustawia `TZ=Europe/Warsaw`. Od tego zależy, kiedy „dziś" przeskakuje
+na nowy dzień (leki, dziennik, strona Dziś).
 
 ### Kopia zapasowa
 
@@ -136,189 +173,91 @@ więc od `TZ` zależy, o której godzinie przeskakuje nowy dzień.
 docker compose exec -T db pg_dump -U mymind -d mymind --format=custom > mymind-backup.dump
 ```
 
-Odtworzenie (nadpisuje obecne dane):
-
-```bash
-docker compose exec -T db pg_restore -U mymind -d mymind --clean --if-exists < mymind-backup.dump
-```
+Na maszynie z Node.js to samo robi `npm run db:backup`. Odtwarzanie krok po kroku
+(bez kasowania obecnej bazy) jest w [WDROZENIE.md](WDROZENIE.md#plan-b-przywrocenie-kopii).
 
 ## Migracje
 
-Schemat bazy siedzi w jednym pliku: [`src/db/schema.ts`](src/db/schema.ts).
+Schemat: [`src/db/schema.ts`](src/db/schema.ts). Zasady, których się trzymamy:
 
-1. Zmieniasz schemat w `src/db/schema.ts`.
-2. `npm run db:generate` — drizzle-kit wypluwa nowy plik SQL do `./drizzle`.
-3. Restart aplikacji (`npm run dev` albo `docker compose up -d --build`).
+1. **Tylko migracje addytywne**: nowe tabele, nowe kolumny z wartością domyślną albo
+   nullable. Żadnych `DROP`, `DELETE`, zmian typów ani przebudów tabel.
+2. Tylko `npm run db:generate` + migracje przy starcie. **Nigdy** `drizzle-kit push` ani `drop`.
+3. Każdy wygenerowany `.sql` czytasz przed uruchomieniem.
+4. Najpierw próba na kopii: `npm run db:verify-migration -- data/backups/<kopia>.dump`.
 
-Krok 3 wystarczy, bo [`src/instrumentation.ts`](src/instrumentation.ts) — hak startowy
-Next.js — stosuje brakujące migracje raz przy uruchomieniu serwera, a Next czeka z obsługą
-żądań, aż skończy. Świeży wolumen sam dostaje schemat, istniejąca baza tylko nowe migracje.
-`npm run db:migrate` robi to samo bez startu Next.js.
+[`src/instrumentation.ts`](src/instrumentation.ts) stosuje brakujące migracje raz przy
+starcie serwera (z ponawianiem połączenia i `pg_advisory_lock`), a Next czeka z obsługą
+żądań, aż skończy. Pliki z `./drizzle` muszą być w repo i w obrazie.
 
-Szczegóły w [`src/db/run-migrations.ts`](src/db/run-migrations.ts):
-
-- **ponawianie połączenia** — w Dockerze Postgres może jeszcze startować (do 30 prób co 2 s);
-- **`pg_advisory_lock`** — dwa procesy nie zmigrują bazy jednocześnie;
-- **build bez bazy** — `next build` nie wywołuje instrumentation, a pula `pg` otwiera
-  połączenie dopiero przy pierwszym zapytaniu, więc obraz buduje się bez działającego Postgresa.
-
-Pliki migracji z `./drizzle` **muszą trafić do repo i do obrazu** (`Dockerfile` je kopiuje).
+| Migracja | Zawartość |
+| -------- | --------- |
+| `0000_cloudy_living_lightning` | schemat v1 |
+| `0001_redesign_additive` | tabele `users`, `sessions`, `login_attempts`; kolumny `notes.tags`, `projects.color`, `project_tasks.position` i `done_at`, `profile.show_meds_on_today` |
 
 ## Architektura
 
-Każda zakładka to samodzielny moduł zbudowany według jednego wzorca:
-**tabela → route → cykl „wczytaj dane → formularz → zapisz przez server action"**.
-
 ```
 src/
+  middleware.ts          bez ciasteczka sesji → /login
+  instrumentation.ts     start serwera: migracje + pierwsze konto
   app/
-    layout.tsx          wspólny layout: sidebar / dolny pasek, topbar z PL/EN i motywem
-    page.tsx            Pulpit
-    <zakładka>/
-      page.tsx          Server Component: wczytuje dane, składa widok
-      queries.ts        odczyty z bazy (tylko serwer)
-      actions.ts        'use server' — mutacje + revalidatePath
-      *-form.tsx        Client Components: formularze
-  components/           nawigacja, prymitywy UI, ikony, przełączniki
-  config/tabs.ts        lista zakładek — jedyne źródło nawigacji
-  db/
-    schema.ts           WSZYSTKIE tabele
-    index.ts            pula połączeń `pg` + instancja Drizzle
-    config.ts           DATABASE_URL i domyślny adres lokalny
-    run-migrations.ts   migracje z ponawianiem i blokadą
-  instrumentation.ts    hak startowy Next.js — odpala migracje
-  i18n/
-    dictionaries.ts     słowniki PL i EN (PL wyznacza typ — brak tłumaczenia = błąd kompilacji)
-    server.ts           getI18n() dla Server Components i akcji (czyta ciasteczko)
-    client.tsx          useI18n() dla Client Components
+    layout.tsx           <html lang="pl">, fonty, style globalne
+    tokens.css           kolory i promienie (jedyne miejsce z kolorami)
+    ui.css               przyciski, pola, komunikaty, zakreślacz .mk
+    globals.css          baza, panel boczny, nagłówki stron, arkusze, toast
+    login/               ekran logowania (publiczny)
+    (app)/               chroniona część — layout woła requireUser()
+      layout.tsx         panel boczny + toast
+      page.tsx           Dziś (+ capture-form, meds-today, today-actions)
+      notatki/ dziennik/ projekty/ profil/ szukaj/
+        page.tsx         Server Component: czyta dane, składa widok
+        actions.ts       'use server' — każda akcja zaczyna od requireUser()
+        *.tsx            Client Components (formularze, listy)
+        *.css            style tego ekranu
+  components/            sidebar, toast, nagłówek ekranu, ikony z makiet
+  db/                    schema, pula `pg`, migracje, zakładanie pierwszego konta
   lib/
-    actions.ts          ActionState, parseForm, klocki schematów zod
-    date.ts             daty lokalne 'YYYY-MM-DD', formatowanie zależne od języka
+    auth/                logowanie: core.ts (bez Next.js, testowane), server.ts (ciasteczka)
+    data/                odczyty z bazy wspólne dla ekranów
+    tasks.ts             zadania w projektach (testowane)
+    projects.ts          kolory, inicjały, następny krok, postęp
+    format.ts            daty i liczby po polsku, odmiana liczebników
+    date.ts              daty lokalne 'YYYY-MM-DD'
+scripts/                 kopie, liczniki wierszy, próba migracji, reset hasła
+tests/                   Vitest (baza mymind_vitest_test)
 ```
 
-Rozdział `queries.ts` / `actions.ts` jest celowy: odczyty są zwykłymi funkcjami
-serwerowymi, a zapisy — Server Actions z `'use server'`. Widać na pierwszy rzut oka,
-co czyta, a co pisze.
+Server Actions zwracają mały stan `{ status, message, at }`; formularze trzymają wpisane
+wartości w stanie Reacta, więc błąd walidacji niczego nie kasuje. Przełączniki (zadanie,
+lek, status projektu) używają `useOptimistic` — klik działa od razu, zapis idzie w tle.
 
-### Kontrakt Server Actions
+### Nowa sekcja
 
-Każda mutacja formularzowa zwraca `ActionState` z [`src/lib/actions.ts`](src/lib/actions.ts):
-
-```ts
-type ActionState = {
-  status: 'idle' | 'success' | 'error';
-  message?: string;
-  errors?: Record<string, string>; // błędy per pole, już przetłumaczone
-  values?: Record<string, string>; // to, co użytkownik wpisał
-};
-```
-
-Pole `values` nie jest ozdobnikiem: React 19 czyści formularz po zakończeniu akcji,
-więc przy błędzie walidacji akcja **oddaje wpisane wartości z powrotem**, a formularz
-wstawia je w `defaultValue`. Dwa haczyki, które to wymusza:
-
-- **`<select>` dostaje `key` równy swojej wartości domyślnej.** React aktualizuje
-  `defaultValue` inputów, ale nie selecta — bez remountu reset wracałby do pierwszej opcji.
-- **Grupa checkboxów** (pory leku) przy pustym wyborze w ogóle nie trafia do FormData.
-  Formularz rozróżnia „brak `values`" (pierwsze otwarcie → domyślne) od „jest `values`,
-  ale bez klucza" (użytkownik odznaczył wszystko).
-
-Akcje typu „przełącz" i „usuń" są prostsze — zwracają `Promise<void>` i tylko odświeżają
-ścieżkę. W UI obsługują je `ActionButton`, `CheckButton` i `DeleteButton` z
-[`src/components/ui.tsx`](src/components/ui.tsx).
-
-### Walidacja i tłumaczenia
-
-Schematy zod używają kluczy błędów zamiast tekstu (`'required'`, `'invalidDate'`…),
-a `parseForm(schema, formData, t)` zamienia je na komunikat w bieżącym języku. Gotowe klocki:
-`requiredText`, `optionalText`, `isoDate`, `optionalIsoDate`, `optionalTime`,
-`optionalNumber` (akceptuje przecinek dziesiętny), `checkbox`, `idField`.
-
-Język trzyma ciasteczko `mymind-lang`. Server Components i akcje czytają je przez
-`getI18n()`, Client Components dostają słownik z kontekstu przez `useI18n()`.
-
-## Jak dodać nową zakładkę
-
-Powiedzmy, że chcesz zakładkę **Książki**.
-
-**1. Dopisz tabelę** w `src/db/schema.ts`:
-
-```ts
-export const books = pgTable('books', {
-  id: id(),
-  title: text('title').notNull(),
-  author: text('author').notNull().default(''),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
-
-export type Book = typeof books.$inferSelect;
-```
-
-Helpery `id()`, `day()`, `createdAt()` / `updatedAt()` są na górze pliku — `updatedAt()` sam bumpuje
-znacznik przy `db.update()`.
-
-**2. Wygeneruj migrację:**
-
-```bash
-npm run db:generate
-```
-
-**3. Dopisz teksty** w [`src/i18n/dictionaries.ts`](src/i18n/dictionaries.ts) — w obu
-językach `nav.books`, `sub.books` i sekcję `books: { … }` z etykietami. Jeśli zapomnisz
-o angielskim, TypeScript nie przepuści builda.
-
-**4. Zarejestruj zakładkę** w [`src/config/tabs.ts`](src/config/tabs.ts) — sidebar,
-dolny pasek i tytuł w topbarze podchwycą ją same:
-
-```ts
-{ key: 'books', href: '/ksiazki', Icon: NotesIcon, implemented: true },
-```
-
-Z `implemented: false` zakładka dostaje w nawigacji znacznik `WIP`, a jej `page.tsx`
-może na razie renderować tylko `<WorkInProgress />` z
-[`src/components/page-header.tsx`](src/components/page-header.tsx).
-
-**5. Skopiuj strukturę route'a.** Najprostszy wzorzec to `src/app/notatki/`
-(lista + pełny CRUD + przełącznik). Dla jednego wiersza z upsertem weź `src/app/profil/`,
-dla filtrów w URL-u — `src/app/zadania/`.
-
-```
-src/app/ksiazki/
-  queries.ts      getBooks() — select + orderBy
-  actions.ts      createBook / updateBook / deleteBook
-  book-form.tsx   formularz dodawania
-  book-item.tsx   wiersz listy z trybem edycji
-  page.tsx        export const dynamic = 'force-dynamic'
-```
-
-W `actions.ts` podmieniasz schemat zod, tabelę i ścieżkę w `revalidatePath`.
-Reszta — `parseForm`, `ActionState`, `SubmitButton`, `DeleteButton`, `Field` — jest wspólna.
-
-**6. Pamiętaj o `export const dynamic = 'force-dynamic'`** w `page.tsx`. Bez tego Next.js
-mógłby prerenderować stronę w trakcie builda i pokazać dane zamrożone z momentu budowania.
+1. Tabela w `src/db/schema.ts` → `npm run db:generate` → przeczytaj `.sql` → próba na kopii.
+2. Katalog `src/app/(app)/<sekcja>/` z `page.tsx` (`export const dynamic = 'force-dynamic'`,
+   `await requireUser()`), `actions.ts` (`'use server'`, `await requireUser()` w każdej akcji)
+   i własnym `.css`.
+3. Wpis w `SECTIONS` w [`src/components/sidebar.tsx`](src/components/sidebar.tsx).
+4. Jeśli dane mają być w eksporcie — dopisz tabelę w
+   [`src/app/(app)/profil/eksport/route.ts`](src/app/(app)/profil/eksport/route.ts).
 
 ## Design
 
-UI pochodzi z projektu Claude Design („Zorza") i jest odwzorowany 1:1 w CSS-ie.
-Ciepła paleta, dwa fonty (Hanken Grotesk + Spectral), motyw jasny i ciemny, PL/EN.
+Makiety: `design/redesign/*.dc.html` (Claude Design), tokeny opisane w
+`design/redesign/README.md`. Tokeny siedzą jako zmienne CSS w
+[`src/app/tokens.css`](src/app/tokens.css).
 
-- **Tokeny** — paleta, promienie i cienie siedzą w `:root` oraz `[data-theme="dark"]`
-  na górze [`src/app/globals.css`](src/app/globals.css). Przestylowanie aplikacji =
-  podmiana tych dwóch bloków, bez ruszania JSX.
-- **Klasy semantyczne** — `.card`, `.txt`, `.btn-primary`, `.icon-btn`, `.check`,
-  `.seg`, `.status-pill`, `.tag`. Komponenty składają się z nich zamiast z własnych stylów.
-- **Motyw** — przełącznik zapisuje wybór w `localStorage`, a inline'owy skrypt w
-  [`src/components/theme-toggle.tsx`](src/components/theme-toggle.tsx) ustawia
-  `data-theme` przed pierwszym renderem, więc nie ma mignięcia. Domyślnie motyw idzie
-  za ustawieniem systemu.
-- **Fonty** — `next/font/google` pobiera je w trakcie builda i serwuje z własnego serwera.
-- **Nawigacja** — sidebar na desktopie, dolny pasek poniżej 820 px.
+Dostępność: prawdziwe `<button>` i `<label>`, widoczny focus (`:focus-visible`),
+`aria-label` przy przyciskach z samą ikoną, `aria-pressed` / `aria-current` przy
+przełącznikach i nawigacji, kontrast tekstu min. 4.5:1, „Przejdź do treści",
+`prefers-reduced-motion` wyłącza animacje.
 
-### Odstępstwa od pliku designu
+Świadome odstępstwa od makiet:
 
-- **Aktywność** — wpisy ręczne zamiast synchronizacji z Google Health (brak zewnętrznych
-  integracji w v1). Znaczek „Google Health · zsync." zastąpiony „Wpisy ręczne".
-- **Nazwa** — MyMind zamiast „Zorza", znak „M" zamiast „Z".
-- **Rzeczy, których design nie przewidywał, a dane z v1 je mają** zostały zachowane:
-  tytuły notatek, opisy i linki projektów, edycja i kasowanie wszędzie.
+- brak przycisku „Użyj klucza dostępu" i sekcji „Klucze dostępu" (passkey później),
+- Profil → Dane pokazuje PostgreSQL zamiast pliku SQLite; „Zrób kopię teraz" zastępuje
+  instrukcja `npm run db:backup` (kontener aplikacji nie ma `pg_dump`),
+- dane, których makiety nie przewidziały, zostały: nastrój we wpisach, waga, wzrost,
+  data urodzenia, PESEL, ubezpieczenie, termin i wiele linków projektu, nieaktywne leki,
+- dziennik ma strzałki do zmiany miesiąca, projekty — formularz tworzenia i edycji.
