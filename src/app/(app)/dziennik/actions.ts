@@ -1,83 +1,66 @@
 'use server';
 
-import { requireUser } from '@/lib/auth/server';
-
 import { revalidatePath } from 'next/cache';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db';
 import { journalEntries, type Mood } from '@/db/schema';
-import { getI18n } from '@/i18n/server';
-import {
-  fail,
-  formValues,
-  idField,
-  isoDate,
-  ok,
-  parseForm,
-  requiredText,
-  type ActionState,
-} from '@/lib/actions';
+import { requireUser } from '@/lib/auth/server';
+import { today } from '@/lib/date';
+
+export type EntryState = { status: 'idle' | 'ok' | 'error'; message: string; at: number };
+
+const entrySchema = z.object({
+  content: z.string().trim().min(1, 'Wpis jest pusty.').max(50_000, 'Wpis jest za długi.'),
+  mood: z
+    .string()
+    .optional()
+    .transform((v) => (v && /^[1-5]$/.test(v) ? (Number(v) as Mood) : null)),
+  date: z
+    .string()
+    .optional()
+    .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Zła data.'),
+});
 
 function revalidate() {
   revalidatePath('/dziennik');
   revalidatePath('/');
 }
 
-const entrySchema = z.object({
-  date: isoDate,
-  content: requiredText(20_000),
-  mood: z.enum(['1', '2', '3', '4', '5']).transform((value) => Number(value) as Mood),
-});
-
-export async function createJournalEntry(
-  _prevState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
+/** Nowy wpis (domyślnie na dziś) albo edycja istniejącego (z `id`). */
+export async function saveEntry(_prev: EntryState, formData: FormData): Promise<EntryState> {
   await requireUser();
-  const { t } = await getI18n();
-  const parsed = parseForm(entrySchema, formData, t);
-  if (!parsed.success) return parsed.state;
+  const at = Date.now();
+  const parsed = entrySchema.safeParse({
+    content: formData.get('content') ?? '',
+    mood: formData.get('mood') ?? undefined,
+    date: formData.get('date') ?? undefined,
+  });
+  if (!parsed.success) return { status: 'error', message: parsed.error.issues[0]!.message, at };
 
+  const { content, mood, date } = parsed.data;
+  const id = Number(formData.get('id'));
   try {
-    await db.insert(journalEntries).values(parsed.data);
+    if (Number.isInteger(id) && id > 0) {
+      await db
+        .update(journalEntries)
+        .set({ content, mood, ...(date ? { date } : {}) })
+        .where(eq(journalEntries.id, id));
+    } else {
+      await db.insert(journalEntries).values({ content, mood, date: date || today() });
+    }
   } catch (error) {
-    console.error('createJournalEntry', error);
-    return fail(t.errors.saveFailed, undefined, formValues(formData));
+    console.error('saveEntry', error);
+    return { status: 'error', message: 'Nie udało się zapisać wpisu.', at };
   }
-
   revalidate();
-  return ok(t.diary.addedMsg);
+  return { status: 'ok', message: id > 0 ? 'Wpis zapisany' : 'Wpis zapisany', at };
 }
 
-export async function updateJournalEntry(
-  _prevState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
+export async function deleteEntry(id: number): Promise<void> {
   await requireUser();
-  const { t } = await getI18n();
-  const parsed = parseForm(entrySchema.extend({ id: idField }), formData, t);
-  if (!parsed.success) return parsed.state;
-
-  const { id, ...values } = parsed.data;
-
-  try {
-    await db.update(journalEntries).set(values).where(eq(journalEntries.id, id));
-  } catch (error) {
-    console.error('updateJournalEntry', error);
-    return fail(t.errors.saveFailed, undefined, formValues(formData));
-  }
-
-  revalidate();
-  return ok(t.saved);
-}
-
-export async function deleteJournalEntry(formData: FormData): Promise<void> {
-  await requireUser();
-  const id = idField.safeParse(formData.get('id'));
-  if (!id.success) return;
-
-  await db.delete(journalEntries).where(eq(journalEntries.id, id.data));
+  if (!Number.isInteger(id) || id <= 0) return;
+  await db.delete(journalEntries).where(eq(journalEntries.id, id));
   revalidate();
 }

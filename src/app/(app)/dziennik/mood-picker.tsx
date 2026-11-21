@@ -1,34 +1,27 @@
 'use client';
 
-import { MOODS } from '@/db/schema';
-import { useI18n } from '@/i18n/client';
+import type { Mood } from '@/db/schema';
 
-import { MOOD_COLORS, moodLabel } from './moods';
+import { MOOD_LABEL, MOODS } from './moods';
 
-/**
- * Pięć kolorowych kółek z designu. Pod spodem radio `name="mood"` —
- * zaznaczenie rysuje CSS (:has(:checked)), więc nie trzeba stanu w JS.
- */
-export function MoodPicker({ idPrefix, selected }: { idPrefix: string; selected: number }) {
-  const { t } = useI18n();
-
+/** Opcjonalny nastrój. Ponowne kliknięcie wybranego czyści wybór. */
+export function MoodPicker({ value, onChange }: { value: Mood | null; onChange: (m: Mood | null) => void }) {
   return (
     <fieldset className="mood-picker">
-      <legend className="sr-only">{t.diary.mood}</legend>
-      {MOODS.map((mood) => (
-        <label key={mood} className="mood-btn" htmlFor={`${idPrefix}-mood-${mood}`}>
-          <input
-            id={`${idPrefix}-mood-${mood}`}
-            type="radio"
-            name="mood"
-            value={mood}
-            defaultChecked={selected === mood}
-            className="sr-only"
-          />
-          <span className="mood-swatch" style={{ background: MOOD_COLORS[mood] }} />
-          <span>{moodLabel(mood, t.diary.moods)}</span>
-        </label>
+      <legend>Nastrój (opcjonalnie)</legend>
+      {MOODS.map((m) => (
+        <button
+          key={m}
+          type="button"
+          className="chip chip-sm"
+          aria-pressed={value === m}
+          onClick={() => onChange(value === m ? null : m)}
+          style={value === m ? { background: 'var(--journal)' } : undefined}
+        >
+          {MOOD_LABEL[m]}
+        </button>
       ))}
+      <input type="hidden" name="mood" value={value ?? ''} />
     </fieldset>
   );
 }
