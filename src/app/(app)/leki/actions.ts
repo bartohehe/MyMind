@@ -1,5 +1,7 @@
 'use server';
 
+import { requireUser } from '@/lib/auth/server';
+
 import { revalidatePath } from 'next/cache';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -52,6 +54,7 @@ export async function createMedication(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(createSchema, formData, t);
   if (!parsed.success) return parsed.state;
@@ -80,6 +83,7 @@ export async function updateMedication(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(updateSchema, formData, t);
   if (!parsed.success) return parsed.state;
@@ -104,6 +108,7 @@ export async function updateMedication(
 
 /** „Zakończ branie" / „Wznów" — przełącza flagę active, historia zostaje. */
 export async function setMedicationActive(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 
@@ -114,6 +119,7 @@ export async function setMedicationActive(formData: FormData): Promise<void> {
 }
 
 export async function deleteMedication(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 
@@ -129,6 +135,7 @@ const toggleSchema = z.object({ id: idField, slot: z.enum(MED_SLOTS) });
  * po stronie bazy, więc szybki podwójny klik nie rozjedzie stanu.
  */
 export async function toggleTaken(formData: FormData): Promise<void> {
+  await requireUser();
   const parsed = toggleSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return;
 

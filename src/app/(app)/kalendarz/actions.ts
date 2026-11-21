@@ -1,5 +1,7 @@
 'use server';
 
+import { requireUser } from '@/lib/auth/server';
+
 import { revalidatePath } from 'next/cache';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -35,6 +37,7 @@ export async function createEvent(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(eventSchema, formData, t);
   if (!parsed.success) return parsed.state;
@@ -51,6 +54,7 @@ export async function createEvent(
 }
 
 export async function deleteEvent(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 

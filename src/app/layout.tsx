@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Hanken_Grotesk, Spectral } from 'next/font/google';
+import { Bricolage_Grotesque, Hanken_Grotesk, Newsreader, Spectral } from 'next/font/google';
 
-import { LangSwitch } from '@/components/lang-switch';
-import { MobileNav, Sidebar, TopbarTitle } from '@/components/nav';
-import { ThemeToggle, themeInitScript } from '@/components/theme-toggle';
 import { APP_NAME } from '@/config/tabs';
+import { themeInitScript } from '@/components/theme-toggle';
 import { I18nProvider } from '@/i18n/client';
 import { getI18n } from '@/i18n/server';
 
 import './globals.css';
+import './tokens.css';
+import './ui.css';
 
 // Fonty z designu. next/font pobiera je w trakcie builda i serwuje lokalnie,
 // więc aplikacja na Pi działa bez dostępu do internetu.
@@ -23,6 +23,22 @@ const serif = Spectral({
   subsets: ['latin', 'latin-ext'],
   weight: ['400', '500', '600'],
   variable: '--font-serif',
+  display: 'swap',
+});
+
+// Fonty redesignu: Bricolage Grotesque (interfejs) i Newsreader (treść).
+const bricolage = Bricolage_Grotesque({
+  subsets: ['latin', 'latin-ext'],
+  axes: ['opsz'],
+  variable: '--font-bricolage',
+  display: 'swap',
+});
+
+const newsreader = Newsreader({
+  subsets: ['latin', 'latin-ext'],
+  style: ['normal', 'italic'],
+  axes: ['opsz'],
+  variable: '--font-newsreader',
   display: 'swap',
 });
 
@@ -48,7 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={locale}
       data-theme="light"
-      className={`${sans.variable} ${serif.variable}`}
+      className={`${sans.variable} ${serif.variable} ${bricolage.variable} ${newsreader.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -56,29 +72,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <I18nProvider locale={locale}>
-          <div className="app">
-            <Sidebar />
-
-            <div className="shell">
-              <header className="topbar">
-                <div className="topbar-title">
-                  <span className="topbar-mark">M</span>
-                  <TopbarTitle />
-                </div>
-                <div className="topbar-actions">
-                  <LangSwitch />
-                  <ThemeToggle />
-                </div>
-              </header>
-
-              <main className="main">
-                <div className="content">{children}</div>
-                <div className="mobile-pad" />
-              </main>
-            </div>
-
-            <MobileNav />
-          </div>
+          {children}
         </I18nProvider>
       </body>
     </html>

@@ -1,5 +1,7 @@
 'use server';
 
+import { requireUser } from '@/lib/auth/server';
+
 import { revalidatePath } from 'next/cache';
 import { eq, not } from 'drizzle-orm';
 import { z } from 'zod';
@@ -84,6 +86,7 @@ export async function createProject(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   return saveProject(formData, null);
 }
 
@@ -91,6 +94,7 @@ export async function updateProject(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) {
     const { t } = await getI18n();
@@ -100,6 +104,7 @@ export async function updateProject(
 }
 
 export async function deleteProject(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 
@@ -114,6 +119,7 @@ const taskSchema = z.object({ projectId: idField, text: requiredText(300) });
 
 /** Pusty tekst ignorujemy po cichu — formularz i tak resetuje się po akcji. */
 export async function addProjectTask(formData: FormData): Promise<void> {
+  await requireUser();
   const parsed = taskSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return;
 
@@ -122,6 +128,7 @@ export async function addProjectTask(formData: FormData): Promise<void> {
 }
 
 export async function toggleProjectTask(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 
@@ -132,6 +139,7 @@ export async function toggleProjectTask(formData: FormData): Promise<void> {
 }
 
 export async function deleteProjectTask(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 

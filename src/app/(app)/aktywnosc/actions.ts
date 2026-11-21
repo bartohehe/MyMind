@@ -1,5 +1,7 @@
 'use server';
 
+import { requireUser } from '@/lib/auth/server';
+
 import { revalidatePath } from 'next/cache';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -33,6 +35,7 @@ export async function saveActivityDay(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(daySchema, formData, t);
   if (!parsed.success) return parsed.state;
@@ -71,6 +74,7 @@ export async function createWorkout(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(workoutSchema, formData, t);
   if (!parsed.success) return parsed.state;
@@ -87,6 +91,7 @@ export async function createWorkout(
 }
 
 export async function deleteWorkout(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 

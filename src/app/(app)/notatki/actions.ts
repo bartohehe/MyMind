@@ -1,5 +1,7 @@
 'use server';
 
+import { requireUser } from '@/lib/auth/server';
+
 import { revalidatePath } from 'next/cache';
 import { eq, not, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -29,6 +31,7 @@ export async function createNote(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(noteSchema, formData, t);
   if (!parsed.success) return parsed.state;
@@ -48,6 +51,7 @@ export async function updateNote(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(noteSchema.extend({ id: idField }), formData, t);
   if (!parsed.success) return parsed.state;
@@ -66,6 +70,7 @@ export async function updateNote(
 }
 
 export async function togglePin(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 
@@ -78,6 +83,7 @@ export async function togglePin(formData: FormData): Promise<void> {
 }
 
 export async function deleteNote(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 

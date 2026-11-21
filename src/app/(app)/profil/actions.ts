@@ -1,5 +1,7 @@
 'use server';
 
+import { requireUser } from '@/lib/auth/server';
+
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -39,6 +41,7 @@ export async function saveProfile(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(profileSchema, formData, t);
   if (!parsed.success) return parsed.state;

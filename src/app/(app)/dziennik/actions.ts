@@ -1,5 +1,7 @@
 'use server';
 
+import { requireUser } from '@/lib/auth/server';
+
 import { revalidatePath } from 'next/cache';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -33,6 +35,7 @@ export async function createJournalEntry(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(entrySchema, formData, t);
   if (!parsed.success) return parsed.state;
@@ -52,6 +55,7 @@ export async function updateJournalEntry(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(entrySchema.extend({ id: idField }), formData, t);
   if (!parsed.success) return parsed.state;
@@ -70,6 +74,7 @@ export async function updateJournalEntry(
 }
 
 export async function deleteJournalEntry(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 

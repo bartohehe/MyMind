@@ -23,6 +23,7 @@ export async function getProfile(): Promise<Profile> {
       chronicConditions: [],
       insurance: '',
       pesel: '',
+      showMedsOnToday: true,
       updatedAt: new Date(),
     }
   );

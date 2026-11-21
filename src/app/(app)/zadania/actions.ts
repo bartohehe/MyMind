@@ -1,5 +1,7 @@
 'use server';
 
+import { requireUser } from '@/lib/auth/server';
+
 import { revalidatePath } from 'next/cache';
 import { eq, not } from 'drizzle-orm';
 import { z } from 'zod';
@@ -33,6 +35,7 @@ export async function createTodo(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const { t } = await getI18n();
   const parsed = parseForm(todoSchema, formData, t);
   if (!parsed.success) return parsed.state;
@@ -49,6 +52,7 @@ export async function createTodo(
 }
 
 export async function toggleTodo(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 
@@ -60,6 +64,7 @@ const NEXT_PRIORITY: Record<TodoPriority, TodoPriority> = { low: 'med', med: 'hi
 
 /** Klik w pigułkę priorytetu przechodzi niski → średni → wysoki → niski. */
 export async function cycleTodoPriority(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 
@@ -73,6 +78,7 @@ export async function cycleTodoPriority(formData: FormData): Promise<void> {
 }
 
 export async function deleteTodo(formData: FormData): Promise<void> {
+  await requireUser();
   const id = idField.safeParse(formData.get('id'));
   if (!id.success) return;
 

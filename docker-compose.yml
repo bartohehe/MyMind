@@ -13,6 +13,13 @@ services:
       # (od tego zależy automatyczny reset checkboxów w zakładce Leki).
       TZ: Europe/Warsaw
       DATABASE_URL: postgres://${POSTGRES_USER:-mymind}:${POSTGRES_PASSWORD:-mymind}@db:5432/${POSTGRES_DB:-mymind}
+      # Pierwsze konto — używane TYLKO, gdy w bazie nie ma jeszcze żadnego.
+      # Później hasło zmieniasz w Profilu albo `npm run reset-password`.
+      MYMIND_USERNAME: ${MYMIND_USERNAME:-}
+      MYMIND_PASSWORD: ${MYMIND_PASSWORD:-}
+      # Ciasteczko `secure` ustawia się samo przy HTTPS (nagłówek X-Forwarded-Proto
+      # z reverse proxy). Odkomentuj, żeby wymusić:
+      # MYMIND_SECURE_COOKIES: 'true'
     depends_on:
       db:
         condition: service_healthy
