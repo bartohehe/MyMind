@@ -1,0 +1,43 @@
+/*
+ * Tokeny redesignu (design/redesign/README.md). Jedyne miejsce z kolorami —
+ * reszta stylów używa wyłącznie tych zmiennych.
+ */
+:root {
+  --ink: #1f2547;
+  --muted: #555c7a;
+  --line: #d6dae6;
+  --line-soft: #e3e6ef;
+  --ground: #eef0f5;
+  --ground-dot: #c3c8da;
+  --sheet: #ffffff;
+  --cobalt: #3d4ed8;
+  --cobalt-hover: #2f3eb8;
+  --link-hover: #2a37a8;
+  --marker: #ffe36e;
+  --marker-hover: #ffd93d;
+  --note: #c8d0ff;
+  --note-ink: #2a3590;
+  --note-tag: #e6eaff;
+  --journal: #ffc9b5;
+  --journal-deep: #ffb49a;
+  --journal-ink: #4a2416;
+  --journal-ink-2: #8a2e14;
+  --journal-dash: #9a5a44;
+  --project: #bdefd3;
+  --project-ink: #145c36;
+  --input-border: #8f96b3;
+  --placeholder: #6a7090;
+  --danger: #8a1c1c;
+  --danger-bg: #fdecec;
+  --body-ink: #3a4062;
+  --side-text: #d5d9ee;
+  --side-muted: #b9beda;
+
+  --radius-sheet: 20px;
+  --radius-btn: 12px;
+  --radius-field: 10px;
+  --shadow-sheet: 0 1px 0 #d6dae6, 0 18px 40px -28px rgba(31, 37, 71, 0.45);
+
+  --font-ui: var(--font-bricolage), system-ui, sans-serif;
+  --font-text: var(--font-newsreader), Georgia, serif;
+}

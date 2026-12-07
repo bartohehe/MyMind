@@ -1,0 +1,68 @@
+/* Wyniki wyszukiwania (pole z nagłówka strony Dziś). */
+.search-form {
+  display: flex;
+  gap: 10px;
+}
+.search-form .input {
+  flex: 1;
+  min-width: 0;
+}
+.search-empty {
+  margin: 0;
+  padding: 22px 26px;
+  color: var(--muted);
+}
+.search-group {
+  padding: 22px clamp(16px, 3vw, 28px) 8px;
+}
+.search-group-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.search-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.search-note {
+  background: var(--note);
+}
+.search-journal {
+  background: var(--journal);
+}
+.search-project {
+  background: var(--project);
+}
+.search-hit {
+  padding: 14px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.search-hit-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.search-hit-top a {
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--ink);
+}
+.search-hit-top a:hover {
+  color: var(--cobalt);
+}
+.search-hit-top .muted {
+  font-size: 13px;
+}
+.search-hit p {
+  margin: 6px 0 0;
+  font: 400 16px/1.55 var(--font-text);
+  color: var(--body-ink);
+  overflow-wrap: anywhere;
+}

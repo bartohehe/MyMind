@@ -1,0 +1,372 @@
+/* Projekty (design/redesign/Projekty.dc.html) */
+.projects-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: flex-start;
+}
+
+/* ---------------------------------- Lista --------------------------------- */
+.projects-nav {
+  flex: 1 1 280px;
+  max-width: 100%;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: var(--radius-sheet);
+  padding: 16px 10px 2px;
+}
+.pg {
+  margin-bottom: 22px;
+}
+.pg h2 {
+  margin: 0 0 6px 4px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.pg h2 span {
+  font-weight: 400;
+}
+.pg ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pg-empty {
+  margin: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.pj-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.pj-row:hover {
+  background: var(--sheet);
+  color: var(--ink);
+}
+.pj-row[aria-current='true'] {
+  background: var(--sheet);
+  box-shadow: 0 1px 0 var(--line), 0 10px 24px -18px rgba(31, 37, 71, 0.5);
+}
+.pj-row-body {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+.pj-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.pj-row-name {
+  font-weight: 700;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.pj-row-progress {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pj-row-bar {
+  margin-top: 7px;
+  background: #dde0ea;
+}
+
+/* --------------------------------- Szczegóły ------------------------------ */
+.pj-detail {
+  flex: 3 1 520px;
+  min-width: 0;
+  overflow: hidden;
+}
+.pj-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 26px clamp(20px, 4vw, 44px) 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.pj-hero-blob {
+  position: absolute;
+  right: -30px;
+  bottom: -60px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+.pj-hero-tile {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--ink);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 22px;
+  transform: rotate(-5deg);
+}
+.pj-hero h2 {
+  position: relative;
+  font-size: clamp(30px, 3.4vw, 42px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.pj-content {
+  padding: 22px clamp(20px, 4vw, 44px) 36px;
+}
+.pj-about {
+  max-width: 68ch;
+}
+.pj-desc {
+  margin: 0;
+  font: 400 19px/1.6 var(--font-text);
+  color: var(--body-ink);
+  white-space: pre-line;
+}
+.pj-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: 18px;
+}
+.pj-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pj-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.pj-due {
+  font-size: 15px;
+}
+.pj-links {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 14px;
+}
+.pj-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+.pj-delete {
+  color: var(--muted);
+  font-size: 13px;
+}
+.pj-delete:hover {
+  color: var(--danger);
+}
+
+/* ---------------------------------- Zadania ------------------------------- */
+.tasks {
+  margin-top: 36px;
+}
+.tasks-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tasks-head h3 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.tasks-head .muted {
+  font-size: 15px;
+}
+.tasks-add {
+  display: flex;
+  gap: 10px;
+}
+.tasks-add .input {
+  flex: 1;
+  min-width: 0;
+}
+.tasks-add .btn {
+  flex: none;
+}
+.tasks-hint {
+  margin: 4px 0 0;
+  min-height: 0;
+}
+.tasks-empty {
+  margin-top: 20px;
+}
+.task-list {
+  margin-top: 8px;
+}
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.task input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 3px 0 0;
+  flex: none;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+.task label {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.task.is-done label {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.task .icon-btn {
+  width: 36px;
+  height: 36px;
+  margin-top: -6px;
+}
+.task-next {
+  font-weight: 600;
+}
+.task-next-label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.tasks-all-done {
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--project);
+  color: var(--project-ink);
+  font-weight: 600;
+}
+.tasks-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: 600 15px var(--font-ui);
+  color: var(--muted);
+  cursor: pointer;
+}
+.tasks-toggle:hover {
+  color: var(--ink);
+}
+
+/* --------------------------------- Formularz ------------------------------ */
+.pj-form-sheet {
+  padding: 28px clamp(20px, 4vw, 44px) 32px;
+}
+.pj-form-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 18px;
+}
+.pj-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 68ch;
+}
+.pj-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.pj-form-row > div {
+  flex: 1 1 200px;
+}
+.pj-colors {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pj-colors legend {
+  float: left;
+  width: 100%;
+}
+.pj-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  font-size: 14px;
+}
+.pj-color input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.pj-color:has(input:checked) {
+  border: 2px solid var(--ink);
+}
+.pj-color:has(input:focus-visible) {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+.pj-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(31, 37, 71, 0.15);
+}
+.pj-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Na telefonie wybrany projekt idzie nad listę. */
+@media (max-width: 899px) {
+  .projects-layout.has-selection .pj-detail {
+    order: -1;
+  }
+}
+@media (max-width: 480px) {
+  .tasks-add {
+    flex-direction: column;
+  }
+}

@@ -2,8 +2,8 @@
 
 # Multi-stage build pod Raspberry Pi 5 (ARM64).
 # node:22-bookworm-slim jest obrazem multi-arch, więc ten sam Dockerfile
-# zbuduje się natywnie na Pi i na amd64. Zależności są czystym JS-em
-# (sterownik `pg`), więc nie potrzeba kompilatora ani pythona.
+# zbuduje się natywnie na Pi i na amd64. Nie potrzeba kompilatora ani pythona:
+# `pg` to czysty JS, a `@node-rs/argon2` ma gotowe binarki dla linux-arm64 i x64.
 
 FROM node:22-bookworm-slim AS base
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -35,6 +35,11 @@ COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
 # Migracje stosują się same przy starcie — muszą być w obrazie.
 COPY --from=builder --chown=node:node /app/drizzle ./drizzle
+# Awaryjny reset hasła: `docker exec -it mymind npm run reset-password`.
+# Skrypt korzysta z `pg` i `@node-rs/argon2`, które standalone już zawiera
+# (aplikacja ich używa), a package.json daje mu wpis w `npm run`.
+COPY --from=builder --chown=node:node /app/scripts/reset-password.mjs ./scripts/reset-password.mjs
+COPY --from=builder --chown=node:node /app/package.json ./package.json
 
 USER node
 EXPOSE 3000

@@ -9,3 +9,7 @@ next-env.d.ts
 
 # Osobiste ustawienia Claude Code (uprawnienia) — lokalne
 .claude/settings.local.json
+
+# Kopie bazy — prawdziwe dane, nigdy do repo
+data/backups/
+*.dump

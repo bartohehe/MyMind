@@ -1,0 +1,313 @@
+/* Dziennik (design/redesign/Dziennik.dc.html) */
+.journal-page {
+  max-width: 1160px;
+  gap: 30px;
+}
+.journal-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+/* -------------------------------- Kalendarz ------------------------------- */
+.journal-cal {
+  flex: 1 1 260px;
+  max-width: 360px;
+  min-width: 0;
+  padding: 18px 16px 20px;
+}
+@media (min-width: 900px) {
+  .journal-cal {
+    position: sticky;
+    top: 24px;
+  }
+}
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cal-head h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.cal-dow,
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.cal-dow {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.cal-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.cal-day.has {
+  background: var(--journal);
+  color: var(--ink);
+  font-weight: 700;
+}
+a.cal-day:hover {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  color: var(--ink);
+}
+.cal-day.today {
+  background: var(--marker);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-weight: 800;
+  transform: rotate(-6deg);
+}
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cal-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-key {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+.cal-key.has {
+  background: var(--journal);
+}
+.cal-key.today {
+  width: 12px;
+  height: 12px;
+  background: var(--marker);
+  border: 2px solid var(--ink);
+}
+.cal-back {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ------------------------------- Wpis na dziś ----------------------------- */
+.journal-main {
+  flex: 3 1 540px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.journal-today {
+  padding: 30px clamp(20px, 4vw, 44px) 22px;
+  scroll-margin-top: 24px;
+}
+.journal-tape {
+  right: 48px;
+  width: 110px;
+  background: rgba(255, 201, 181, 0.95);
+  transform: rotate(3deg);
+}
+.journal-today h2 {
+  margin: 0 0 4px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.journal-prompt {
+  display: block;
+  color: var(--muted);
+  font-size: 15px;
+  margin-bottom: 14px;
+}
+.journal-text {
+  display: block;
+  width: 100%;
+  border: 0;
+  outline-offset: 6px;
+  resize: vertical;
+  padding: 0;
+  min-height: 220px;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0,
+    transparent calc(1lh - 1px),
+    #dce0ec calc(1lh - 1px),
+    #dce0ec 1lh
+  );
+  background-attachment: local;
+  font: 400 21px/1.7 var(--font-text);
+  color: var(--ink);
+}
+.journal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  margin-top: 10px;
+}
+.journal-words {
+  font-size: 14px;
+}
+.journal-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mood-picker {
+  border: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.mood-picker legend {
+  float: left;
+  margin-right: 6px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* --------------------------------- Wpisy ---------------------------------- */
+.journal-list {
+  padding: 8px clamp(18px, 3vw, 32px);
+}
+.journal-empty {
+  margin: 20px 0;
+  color: var(--muted);
+}
+.entry {
+  display: flex;
+  gap: 20px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line-soft);
+  scroll-margin-top: 24px;
+}
+.entry:last-child {
+  border-bottom: 0;
+}
+.entry:target .entry-stamp {
+  outline: 3px solid var(--marker);
+  outline-offset: 3px;
+}
+.entry-stamp {
+  flex: none;
+  width: 62px;
+  height: 66px;
+  border-radius: 14px;
+  background: var(--journal);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-3deg);
+}
+.entry-stamp span:first-child {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.entry-stamp span:last-child {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--journal-ink);
+  margin-top: 3px;
+}
+.entry-body {
+  flex: 1;
+  min-width: 0;
+  max-width: 64ch;
+}
+.entry-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.entry-top h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.entry-time {
+  font-size: 14px;
+}
+.entry-text {
+  margin: 0;
+  font: 400 19px/1.65 var(--font-text);
+  color: var(--ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.entry-tools {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+}
+.entry-tools .link-btn {
+  font-size: 13px;
+  color: var(--muted);
+}
+.entry-tools .link-btn:hover {
+  color: var(--cobalt);
+}
+.entry-tools .entry-delete:hover {
+  color: var(--danger);
+}
+.entry-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.entry-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.entry-edit-row .field-label {
+  margin: 0;
+}
+.entry-date {
+  width: auto;
+}
+.entry-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .entry {
+    gap: 14px;
+  }
+  .entry-stamp {
+    width: 50px;
+    height: 54px;
+  }
+}

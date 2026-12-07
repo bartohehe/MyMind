@@ -48,6 +48,8 @@ export const profile = pgTable('profile', {
   chronicConditions: jsonb('chronic_conditions').$type<string[]>().notNull().default([]),
   insurance: text('insurance').notNull().default(''),
   pesel: text('pesel').notNull().default(''),
+  /** Czy pokazywać listę „Leki na dziś" na stronie Dziś. */
+  showMedsOnToday: boolean('show_meds_on_today').notNull().default(true),
   updatedAt: updatedAt(),
 });
 
@@ -96,6 +98,8 @@ export const notes = pgTable('notes', {
   title: text('title').notNull().default(''),
   content: text('content').notNull().default(''),
   pinned: boolean('pinned').notNull().default(false),
+  /** Tagi bez „#", np. ['homelab', 'pomysły']. */
+  tags: jsonb('tags').$type<string[]>().notNull().default([]),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -129,10 +133,17 @@ export const projects = pgTable('projects', {
   status: text('status').$type<ProjectStatus>().notNull().default('pomysł'),
   links: jsonb('links').$type<string[]>().notNull().default([]),
   dueDate: day('due_date'),
+  /** Kolor kafelka (#RRGGBB). Pusty = wybierany deterministycznie z nazwy. */
+  color: text('color'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
 
+/**
+ * Zadania projektu. „Następny krok" = pierwsze niezrobione zadanie według
+ * (position, id) — nie jest nigdzie zapisywany osobno. Stare wiersze mają
+ * position = 0, więc sortowanie po id zachowuje ich dotychczasową kolejność.
+ */
 export const projectTasks = pgTable(
   'project_tasks',
   {
@@ -142,6 +153,8 @@ export const projectTasks = pgTable(
       .references(() => projects.id, { onDelete: 'cascade' }),
     text: text('text').notNull(),
     done: boolean('done').notNull().default(false),
+    position: integer('position').notNull().default(0),
+    doneAt: timestamp('done_at', { withTimezone: true, mode: 'date' }),
     createdAt: createdAt(),
   },
   (table) => [index('project_tasks_project_idx').on(table.projectId)],
@@ -207,6 +220,50 @@ export const workouts = pgTable(
   (table) => [index('workouts_date_idx').on(table.date)],
 );
 
+/* -------------------------------- Logowanie ------------------------------- */
+/** Jedno konto, ale w osobnej tabeli — hasło jako hash argon2id. */
+export const users = pgTable('users', {
+  id: id(),
+  username: text('username').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: createdAt(),
+  passwordChangedAt: timestamp('password_changed_at', { withTimezone: true, mode: 'date' })
+    .notNull()
+    .defaultNow(),
+});
+
+/** W ciasteczku jest losowy token; tutaj tylko jego SHA-256. */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: id(),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    userAgent: text('user_agent').notNull().default(''),
+    /** „Zapamiętaj to urządzenie" — decyduje o długości ważności. */
+    remember: boolean('remember').notNull().default(false),
+    createdAt: createdAt(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+  },
+  (table) => [index('sessions_user_idx').on(table.userId)],
+);
+
+/** Dziennik prób logowania — z niego liczymy blokadę po 5 nieudanych. */
+export const loginAttempts = pgTable(
+  'login_attempts',
+  {
+    id: id(),
+    username: text('username').notNull().default(''),
+    ip: text('ip').notNull().default(''),
+    success: boolean('success').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index('login_attempts_created_idx').on(table.createdAt)],
+);
+
 /* ------------------------------- Typy wierszy ------------------------------ */
 export type Profile = typeof profile.$inferSelect;
 export type Medication = typeof medications.$inferSelect;
@@ -219,3 +276,5 @@ export type Todo = typeof todos.$inferSelect;
 export type CalendarEvent = typeof events.$inferSelect;
 export type ActivityDay = typeof activityDays.$inferSelect;
 export type Workout = typeof workouts.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type Session = typeof sessions.$inferSelect;
