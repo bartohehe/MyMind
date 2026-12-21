@@ -20,5 +20,5 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   // Wszystko poza stroną logowania i plikami statycznymi.
-  matcher: ['/((?!login|_next/static|_next/image|favicon\\.ico|icon\\.svg|robots\\.txt).*)'],
+  matcher: ['/((?!login|_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon\\.png|robots\\.txt).*)'],
 };
